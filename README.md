@@ -24,7 +24,6 @@ The dashboard helps understand social media trends and audience sentiment, offer
 Set `XQUIK_API_KEY` before starting Streamlit, then select **Xquik API** in the
 dashboard. The app calls `/api/v1/x/tweets/search`, normalizes returned tweet
 text, and runs the same VADER sentiment charts used by the existing Tweepy flow.
-Set `XQUIK_API_BASE_URL` only if you need a custom Xquik API host.
 
 For the existing Tweepy source, set `TWITTER_BEARER_TOKEN` before launching the
 app. Both sources use the same tweet-count slider and sentiment display.

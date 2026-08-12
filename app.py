@@ -1,17 +1,20 @@
-import streamlit as st
-import pandas as pd
 import os
+import time
+
+import matplotlib.pyplot as plt
+import pandas as pd
 import requests
+import streamlit as st
 import tweepy
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
-import matplotlib.pyplot as plt
-import time
 
 analyzer = SentimentIntensityAnalyzer()
 TWEET_COLUMNS = ["Time", "Tweet", "Sentiment"]
 
+
 def empty_tweet_frame():
     return pd.DataFrame(columns=TWEET_COLUMNS)
+
 
 def get_twitter_client():
     bearer_token = os.getenv("TWITTER_BEARER_TOKEN")
@@ -20,14 +23,17 @@ def get_twitter_client():
         return None
     return tweepy.Client(bearer_token=bearer_token, wait_on_rate_limit=True)
 
+
 def analyze_sentiment(text):
     score = analyzer.polarity_scores(text)
-    if score['compound'] > 0.05:
-        return 'Positive'
-    elif score['compound'] < -0.05:
-        return 'Negative'
+    if score["compound"] > 0.05:
+        return "Positive"
+    elif score["compound"] < -0.05:
+        return "Negative"
     else:
-        return 'Neutral'
+        return "Neutral"
+
+
 def get_tweets(query, limit=15):
     query = query.strip()
     if not query:
@@ -39,13 +45,20 @@ def get_tweets(query, limit=15):
         return empty_tweet_frame()
 
     bounded_limit = max(10, min(int(limit), 100))
-    tweets = client.search_recent_tweets(query=query, max_results=bounded_limit, tweet_fields=["created_at", "lang", "text"])
+    tweets = client.search_recent_tweets(
+        query=query,
+        max_results=bounded_limit,
+        tweet_fields=["created_at", "lang", "text"],
+    )
     data = []
     if tweets.data:
         for tweet in tweets.data:
             sentiment = analyze_sentiment(tweet.text)
-            data.append({"Time": tweet.created_at, "Tweet": tweet.text, "Sentiment": sentiment})
+            data.append(
+                {"Time": tweet.created_at, "Tweet": tweet.text, "Sentiment": sentiment}
+            )
     return pd.DataFrame(data, columns=TWEET_COLUMNS)
+
 
 def get_xquik_tweets(query, limit=15):
     query = query.strip()
@@ -58,13 +71,12 @@ def get_xquik_tweets(query, limit=15):
         st.warning("Set XQUIK_API_KEY to use the Xquik source.")
         return empty_tweet_frame()
 
-    base_url = os.getenv("XQUIK_API_BASE_URL", "https://xquik.com").rstrip("/")
     response = requests.get(
-        f"{base_url}/api/v1/x/tweets/search",
-        params={"query": query, "limit": max(1, min(int(limit), 100))},
+        "https://xquik.com/api/v1/x/tweets/search",
+        params={"q": query, "limit": max(1, min(int(limit), 100))},
         headers={
             "Accept": "application/json",
-            "Authorization": f"Bearer {api_key}",
+            "X-API-Key": api_key,
             "User-Agent": "realtime-twitter-sentiment-xquik/1.0",
         },
         timeout=30,
@@ -75,12 +87,17 @@ def get_xquik_tweets(query, limit=15):
         text = first_value(item, ("text", "full_text", "content", "body"))
         if not text:
             continue
-        rows.append({
-            "Time": first_value(item, ("created_at", "createdAt", "timestamp", "time")),
-            "Tweet": text,
-            "Sentiment": analyze_sentiment(text),
-        })
+        rows.append(
+            {
+                "Time": first_value(
+                    item, ("created_at", "createdAt", "timestamp", "time")
+                ),
+                "Tweet": text,
+                "Sentiment": analyze_sentiment(text),
+            }
+        )
     return pd.DataFrame(rows, columns=TWEET_COLUMNS)
+
 
 def extract_xquik_tweets(payload):
     if isinstance(payload, list):
@@ -98,12 +115,14 @@ def extract_xquik_tweets(payload):
         return extract_xquik_tweets(data)
     return []
 
+
 def first_value(source, keys):
     for key in keys:
         value = source.get(key)
         if value not in (None, ""):
             return value
     return None
+
 
 st.set_page_config(page_title="Real-Time Sentiment Dashboard", layout="wide")
 st.title("Real-Time Twitter Sentiment Analysis Dashboard")
@@ -136,13 +155,18 @@ if st.button("Start Analysis"):
 
                     with col2:
                         fig, ax = plt.subplots()
-                        ax.pie(sentiment_count, labels=sentiment_count.index, autopct="%1.1f%%", startangle=90)
+                        ax.pie(
+                            sentiment_count,
+                            labels=sentiment_count.index,
+                            autopct="%1.1f%%",
+                            startangle=90,
+                        )
                         ax.axis("equal")
                         st.pyplot(fig)
 
             else:
                 st.warning("No tweets found. Try another keyword or hashtag.")
-            
+
             time.sleep(10)
 
     st.success("Live sentiment analysis completed!")
