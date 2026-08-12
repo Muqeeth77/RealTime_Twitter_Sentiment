@@ -3,3 +3,4 @@ pandas
 tweepy
 vaderSentiment
 matplotlib
+requests
